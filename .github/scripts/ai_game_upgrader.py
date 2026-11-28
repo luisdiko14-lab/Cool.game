@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safe Neon Swarm AI upgrader with OpenRouter -> Gemini -> Groq fallback."""
+"""Safe Neon Swarm AI upgrader with Gemini 2.5 Flash-Lite -> Groq -> OpenRouter fallback."""
 import json
 import os
 import re
@@ -336,6 +336,9 @@ def main():
     ]
     groq_models = [groq_primary] + groq_fallbacks
     providers = [
+        ("Gemini", os.getenv("GEMINI_API_KEY", "").strip(),
+         os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite").strip(),
+         lambda key, model: gemini(key, model, system, user)),
         *[
             (
                 "Groq" if index == 0 else f"Groq fallback {index}",
@@ -351,9 +354,6 @@ def main():
         ("OpenRouter", os.getenv("OPENROUTER_API_KEY", "").strip(),
          os.getenv("OPENROUTER_MODEL", "openai/gpt-oss-120b").strip(),
          lambda key, model: openai_compatible("https://openrouter.ai/api/v1/chat/completions", key, model, system, user)),
-        ("Gemini", os.getenv("GEMINI_API_KEY", "").strip(),
-         os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
-         lambda key, model: gemini(key, model, system, user)),
     ]
     errors = []
     configured = False
@@ -388,7 +388,7 @@ def main():
             print("Trying the next provider; no changes from this response were written.", flush=True)
 
     if not configured:
-        errors.append("No API keys configured. Add OPENROUTER_API_KEY, GEMINI_API_KEY/GEMINI_SECRET, or GROQ_API/GROQ_API_KEY/GROQ_SECRET.")
+        errors.append("No API keys configured. Add GEMINI_API_KEY/GEMINI_API/GEMINI_SECRET/GOOGLE_API_KEY, GROQ_API/GROQ_API_KEY/GROQ_SECRET, or OPENROUTER_API_KEY.")
     write_summary("Neon Swarm Upgrade Not Applied", [
         "All providers failed or were unavailable. The game source was left untouched.",
         "", "Provider results:", *[f"- {x}" for x in errors],
