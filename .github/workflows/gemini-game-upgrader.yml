@@ -9,7 +9,7 @@ on:
         type: string
         default: "Add 1-3 substantial gameplay features to Neon Swarm. Keep every existing mechanic and screen intact; additions only."
       model:
-        description: "OpenRouter model ID (provider/model)"
+        description: "OpenRouter fallback model ID (provider/model)"
         required: false
         type: string
         default: "openai/gpt-oss-20b"
@@ -65,15 +65,15 @@ jobs:
       - name: Check AI upgrader syntax
         run: python -m py_compile .github/scripts/ai_game_upgrader.py
 
-      - name: Generate upgrades with ordered AI fallback
+      - name: Generate upgrades with Gemini-first AI fallback
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI_API || secrets.GEMINI_SECRET || secrets.GOOGLE_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash-lite' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API || secrets.GROQ_API_KEY || secrets.GROQ_SECRET }}
-          OPENROUTER_MODEL: ${{ inputs.model || 'openai/gpt-oss-20b' }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           GROQ_MODEL: openai/gpt-oss-20b
           GROQ_FALLBACK_MODELS: ''
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ inputs.model || 'openai/gpt-oss-20b' }}
           UPGRADE_GOAL: ${{ inputs.goal }}
         run: python .github/scripts/ai_game_upgrader.py
 
