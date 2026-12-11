@@ -169,6 +169,18 @@ jobs:
         run: |
           Compress-Archive -Path dist/Neon_Swarm/* -DestinationPath dist/Neon_Swarm_Portable.zip -CompressionLevel Optimal -Force
 
+      - name: Download setup.py release asset
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "EXE_APP/dist" | Out-Null
+          $setupUrl = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/setup.py"
+          Invoke-WebRequest -UseBasicParsing -Uri $setupUrl -OutFile "EXE_APP/dist/setup.py"
+          if (-not (Test-Path "EXE_APP/dist/setup.py") -or (Get-Item "EXE_APP/dist/setup.py").Length -eq 0) {
+            throw "setup.py download failed or returned an empty file."
+          }
+          python -m py_compile "EXE_APP/dist/setup.py"
+          if ($LASTEXITCODE -ne 0) { throw "Downloaded setup.py failed Python syntax validation." }
+
       - name: Upload desktop build
         uses: actions/upload-artifact@v4
         with:
@@ -178,6 +190,7 @@ jobs:
             EXE_APP/dist/Neon_Swarm_Setup.exe
             EXE_APP/dist/Neon_Swarm_Setup.msi
             EXE_APP/dist/Neon_Swarm_Portable.zip
+            EXE_APP/dist/setup.py
           if-no-files-found: error
           compression-level: 0
           retention-days: 90
@@ -188,5 +201,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "neon-swarm-desktop-build-$env:GITHUB_RUN_NUMBER"
-          gh release create $tag EXE_APP/dist/Neon_Swarm_Setup.exe EXE_APP/dist/Neon_Swarm_Setup.msi EXE_APP/dist/Neon_Swarm_Portable.zip --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "Neon Swarm Desktop Build #$env:GITHUB_RUN_NUMBER" --notes "Windows desktop edition. Setup.exe includes WebView2 prerequisite; MSI is the standard Windows Installer package; Portable ZIP contains EXE, DLLs, game files and crash helper."
+          gh release create $tag EXE_APP/dist/Neon_Swarm_Setup.exe EXE_APP/dist/Neon_Swarm_Setup.msi EXE_APP/dist/Neon_Swarm_Portable.zip EXE_APP/dist/setup.py --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "Neon Swarm Desktop Build #$env:GITHUB_RUN_NUMBER" --notes "Windows desktop edition. Setup.exe includes WebView2 prerequisite; MSI is the standard Windows Installer package; Portable ZIP contains EXE, DLLs, game files and crash helper. setup.py is included as a separate Python package installer script."
           if ($LASTEXITCODE -ne 0) { throw "Could not publish desktop release." }
